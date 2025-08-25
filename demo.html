@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Демонстрация адаптивности сайта</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; background-color: #f0f2f5; color: #333; }
+        .header-controls { padding: 15px; text-align: center; background-color: #fff; border-bottom: 1px solid #ddd; }
+        .back-link { display: block; margin-bottom: 15px; color: #2997ff; text-decoration: none; font-weight: 500; }
+        .back-link:hover { text-decoration: underline; }
+        .demo-controls { display: flex; justify-content: center; align-items: flex-start; flex-wrap: wrap; gap: 20px; }
+        .control-group { text-align: center; }
+        .control-group button { font-size: 16px; padding: 8px 20px; cursor: pointer; border: 1px solid #ccc; background-color: #fff; border-radius: 5px; transition: all 0.2s ease; display: block; margin: 0 auto 5px; min-width: 120px; }
+        .control-group button:hover { background-color: #e9e9e9; }
+        .control-group button.active { background-color: #2997ff; color: #fff; border-color: #2997ff; }
+        .resolution-label { font-size: 12px; color: #666; min-height: 15px; display: block; }
+        #btn-rotate { display: none; }
+        .separator { align-self: center; margin: 0 15px; border-left: 1px solid #ddd; height: 30px; }
+        .iframe-container { padding: 15px; display: flex; justify-content: center; align-items: flex-start; }
+        .iframe-wrapper { transition: width 0.5s ease-in-out, height 0.5s ease-in-out; }
+        #demo-iframe { border: 8px solid #333; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); background-color: #fff; transform-origin: top left; transition: transform 0.5s ease-in-out; }
+    </style>
+</head>
+<body>
+    <div class="header-controls">
+         <a href="index.html" class="back-link">← Назад в портфолио</a>
+         <div class="demo-controls">
+            <div class="control-group">
+                <button id="btn-mobile">Телефон</button>
+                <span class="resolution-label" id="label-mobile"></span>
+            </div>
+            <div class="control-group">
+                <button id="btn-tablet">Планшет</button>
+                <span class="resolution-label" id="label-tablet"></span>
+            </div>
+            <div class="control-group">
+                <button id="btn-desktop">Десктоп</button>
+                <span class="resolution-label" id="label-desktop"></span>
+            </div>
+            <div class="separator"></div>
+            <div class="control-group">
+                 <button id="btn-rotate" title="Повернуть устройство">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: middle; margin-right: 5px;">
+                        <path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+                        <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+                    </svg>
+                    Повернуть
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="iframe-container">
+        <div class="iframe-wrapper">
+            <iframe id="demo-iframe" width="1440" height="810"></iframe>
+        </div>
+    </div>
+
+    <script src="assets/js/data.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const iframe = document.getElementById('demo-iframe');
+            const iframeWrapper = document.querySelector('.iframe-wrapper');
+            const iframeContainer = document.querySelector('.iframe-container');
+            const buttons = { mobile: document.getElementById('btn-mobile'), tablet: document.getElementById('btn-tablet'), desktop: document.getElementById('btn-desktop'), rotate: document.getElementById('btn-rotate') };
+            const labels = { mobile: document.getElementById('label-mobile'), tablet: document.getElementById('label-tablet'), desktop: document.getElementById('label-desktop') };
+            const sizes = { mobile: { portrait: [375, 667], landscape: [667, 375] }, tablet: { portrait: [768, 1024], landscape: [1024, 768] }, desktop: { portrait: [1440, 810], landscape: [1440, 810] } };
+            let currentState = { device: 'desktop', orientation: 'landscape' };
+
+            function getSiteUrlFromParams() {
+                const params = new URLSearchParams(window.location.search);
+                const siteId = params.get('id');
+                if (siteId) {
+                    const foundSite = sites.find(site => site.id === siteId);
+                    if (foundSite) {
+                        return foundSite.siteUrl;
+                    }
+                }
+                return null;
+            }
+
+            const targetUrl = getSiteUrlFromParams();
+
+            if (targetUrl) {
+                iframe.src = targetUrl;
+            } else {
+                document.querySelector('.header-controls').innerHTML = `<a href="index.html" class="back-link">← Назад в портфолио</a><p style="color: red; text-align: center;">Ошибка: Проект не найден.</p>`;
+                iframe.style.display = 'none';
+                return;
+            }
+
+            function getResolutionString(device, orientation) {
+                const [width, height] = sizes[device][orientation];
+                return `${width} x ${height}px`;
+            }
+
+            function updateIframeAndWrapper() {
+                const deviceSizes = sizes[currentState.device];
+                const [width, height] = currentState.orientation === 'portrait' ? deviceSizes.portrait : deviceSizes.landscape;
+                iframe.width = width;
+                iframe.height = height;
+                const availableWidth = iframeContainer.clientWidth;
+                const availableHeight = window.innerHeight - document.querySelector('.header-controls').offsetHeight - 60;
+                const scale = Math.min(availableWidth / width, availableHeight / height, 1);
+                iframe.style.transform = `scale(${scale})`;
+                iframeWrapper.style.width = (width * scale) + 'px';
+                iframeWrapper.style.height = (height * scale) + 'px';
+            }
+
+            function updateControls() {
+                Object.values(buttons).forEach(btn => btn.classList.remove('active'));
+                buttons[currentState.device].classList.add('active');
+                buttons.rotate.style.display = currentState.device === 'desktop' ? 'none' : 'inline-block';
+                Object.values(labels).forEach(label => label.textContent = '');
+                const currentLabel = labels[currentState.device];
+                if (currentLabel) {
+                    currentLabel.textContent = getResolutionString(currentState.device, currentState.orientation);
+                }
+            }
+
+            function setDevice(deviceName) {
+                currentState.device = deviceName;
+                currentState.orientation = (deviceName === 'desktop') ? 'landscape' : 'portrait';
+                updateIframeAndWrapper();
+                updateControls();
+            }
+
+            function rotateDevice() {
+                if (currentState.device === 'desktop') return;
+                currentState.orientation = currentState.orientation === 'portrait' ? 'landscape' : 'portrait';
+                updateIframeAndWrapper();
+                updateControls();
+            }
+
+            buttons.mobile.addEventListener('click', () => setDevice('mobile'));
+            buttons.tablet.addEventListener('click', () => setDevice('tablet'));
+            buttons.desktop.addEventListener('click', () => setDevice('desktop'));
+            buttons.rotate.addEventListener('click', rotateDevice);
+            window.addEventListener('resize', updateIframeAndWrapper);
+            setDevice('desktop');
+        });
+    </script>
+</body>
+</html>
